@@ -3,13 +3,13 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from Include import in_roguelike as ui
+from blind_roguelike import ui, world
 
 
 class Baseline(unittest.TestCase):
     def test_seed(self):
-        self.assertEqual(ui.derive_seed("a", "walls"), ui.derive_seed("a", "walls"))
-        self.assertNotEqual(ui.derive_seed("a", "walls"), ui.derive_seed("a", "moves"))
+        self.assertEqual(world.derive_seed("a", "walls"), world.derive_seed("a", "walls"))
+        self.assertNotEqual(world.derive_seed("a", "walls"), world.derive_seed("a", "moves"))
 
     def test_menu(self):
         with redirect_stdout(StringIO()), patch("builtins.input", side_effect=[
