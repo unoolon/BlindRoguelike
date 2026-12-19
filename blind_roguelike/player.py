@@ -18,6 +18,7 @@ class Player:
     xp: int = 0
     kills: int = 0
     inventory: list = field(default_factory=list)
+    effects: dict = field(default_factory=dict)
 
     def hurt(self, amount):
         self.hp = max(0, self.hp - amount)

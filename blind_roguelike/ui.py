@@ -132,6 +132,8 @@ def header(game):
     line = t("status").format(game.floor, game.turn, p.level, p.xp, p.hp, p.max_hp, p.stamina)
     if "compass" in p.inventory:
         line += " / " + t("coords").format(*p.pos)
+    for key, effect in p.effects.items():
+        line += f" / {t(key)} {effect.remaining}"
     return line
 
 
@@ -139,6 +141,8 @@ def render(game):
     for key, args in game.events:
         if key == "inventory":
             print(t("inventory_title"), ", ".join(map(label, game.player.inventory)) or t("inventory_empty"))
+        elif key in ("expired", "tick", "afflicted"):
+            print(t(key).format(t(args[0]), *args[1:]))
         elif key == "pickup":
             print(t("inv_added").format(item=label(*args)))
         else:

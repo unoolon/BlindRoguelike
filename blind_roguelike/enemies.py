@@ -1,3 +1,4 @@
+from .config import MONSTERS
 from dataclasses import dataclass
 
 DELTAS = dict(w=(0, -1), s=(0, 1), a=(-1, 0), d=(1, 0))
@@ -16,11 +17,10 @@ def distance(a, b):
 class Enemy:
     pos: tuple
     kind: str
-    hp: int = 25
-    power: int = 6
-    defense: int = 1
-    dodge: float = .05
     skip: bool = False
+ 
+    def __post_init__(self):
+        self.hp, self.power, self.defense, self.xp, self.dodge, self.effect = MONSTERS[self.kind]
 
     def step(self, game):
         if self.kind in ('slime', 'skeleton'):

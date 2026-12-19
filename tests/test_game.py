@@ -25,4 +25,12 @@ class Turns(unittest.TestCase):
         self.assertEqual(self.p.pos, (3, 3))
         self.assertEqual(self.p.stamina, 95)
         self.assertGreater(self.p.hp, 0)
-        self.assertEqual(len(self.g.events), 2)
+        self.assertEqual(sum(k.startswith("incoming") for k, _ in self.g.events), 1)
+
+    def test_effect(self):
+        from blind_roguelike.effects import apply
+        apply(self.p, "bleed", "goblin")
+        for _ in range(3):
+            self.g.act("i")
+        self.assertEqual(self.p.hp, 94)
+        self.assertFalse(self.p.effects)

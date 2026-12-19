@@ -1,3 +1,4 @@
+from . import effects
 from . import config as cfg
 from .combat import strike
 from .enemies import Enemy, DELTAS, adjacent, distance
@@ -117,6 +118,7 @@ class Game:
             heard = False
             for e in self.enemies:
                 if distance(p.pos, e.pos) <= cfg.LISTEN_RADIUS:
+                    self.log("sound_" + e.kind)
                     self.log(direction(p.pos, e.pos))
                     heard = True
             if not heard:
@@ -138,21 +140,31 @@ class Game:
             enemy.pos = pos
             return
         result, damage = strike(self.rng, enemy.power, cfg.ATTRIBUTE, p.defense,
-                                p.agility * cfg.DODGE, guard=guard)
+                                p.agility * cfg.DODGE * (cfg.SLOW if "slow" in p.effects else 1), guard=guard)
         self.log("incoming_" + result, damage)
         p.hurt(damage)
         if not p.hp:
             self.cause = "wounds"
+        elif damage and self.rng.random() < cfg.PROC:
+            self.pending.append((enemy.effect, enemy.kind))
 
     def act(self, key, arg=None):
         self.events = []
         if not self.player.hp or not self.action(key, arg):
             return False
         self.turn += 1
+        self.pending = []
         for enemy in self.enemies:
             if not self.player.hp:
                 break
             self.respond(enemy, key == "b")
+        if self.player.hp:
+            effects.tick(self)
+        if self.player.hp:
+            for effect, source in self.pending:
+                if effect not in self.player.effects:
+                    self.log("afflicted", effect)
+                effects.apply(self.player, effect, source)
         return True
 
 

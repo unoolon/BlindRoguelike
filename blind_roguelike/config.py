@@ -15,3 +15,13 @@ HIT_LIMITS, DODGE_LIMIT = (.15, .97), .55
 VARIANCE, FISTS = 2, 2
 XP_STEP = 10
 XP_LOOT = dict(compass=3, armor=5, weapon=7, chest=4, tree=6)
+
+# HP, power, defense, XP, dodge, on-hit effect
+MONSTERS = {
+    "goblin": (25, 6, 1, 15, .05, "bleed"),
+    "slime": (35, 4, 2, 10, .02, "slow"),
+    "bat": (12, 3, 0, 8, .28, "poison"),
+    "skeleton": (40, 8, 3, 25, .04, "bleed"),
+}
+EFFECTS = {"bleed": (3, 2), "poison": (5, 3), "slow": (3, 0)}
+PROC, SLOW = .15, .5
