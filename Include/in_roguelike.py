@@ -1,8 +1,10 @@
+from __future__ import annotations
 import random
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from blind_roguelike import world
+from blind_roguelike.player import Player
 from blind_roguelike.world import derive_seed, gen_walls, random_free_cell
 from blind_roguelike.localization import TEXT
 from blind_roguelike.config import WIDTH, HEIGHT, ENEMIES, SEED, LISTEN_RADIUS
@@ -163,6 +165,7 @@ def main():
         player_name = t('default_name')
     print(t('enter_backstory'), end='')
     player_backstory = input().strip()
+    hero = Player(player_name, player_backstory)
     
     # Засекаем время начала игры
     game_start_time = time.time()
@@ -279,6 +282,10 @@ def main():
 
         # Ввод команды
         key = get_key()
+        if key == "c":
+            print(t("stats").format(hero))
+            turn -= 1
+            continue
         if key == 'q':
             print(t('press_key_quit'))
             sys.exit(0)

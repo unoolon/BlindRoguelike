@@ -180,3 +180,12 @@ TEXT = {
         'enemy_names': {'goblin': 'goblin', 'slime': 'slime', 'bat': 'bat', 'skeleton': 'skeleton'},
     }
 }
+
+
+def add(key, ru, en):
+    TEXT['ru'][key] = ru
+    TEXT['en'][key] = en
+
+
+add("stats", "HP {0.hp}/{0.max_hp} | Выносливость {0.stamina} | Сила {0.strength} | Ловкость {0.agility} | Восприятие {0.perception} | Защита {0.defense}",
+    "HP {0.hp}/{0.max_hp} | Stamina {0.stamina} | Strength {0.strength} | Agility {0.agility} | Perception {0.perception} | Defense {0.defense}")
