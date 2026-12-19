@@ -1,6 +1,6 @@
 TEXT = {
     'ru': {
-        'lang_prompt': "Выберите язык / Select language:\n1) Английский\n2) Русский\nВаш выбор [1-2]: ",
+        'lang_prompt': "Выберите язык / Select language:\n1) English\n2) Русский\nВыбор / Choice [1-2]: ",
         'menu_title': "=== Меню ===",
         'menu_start': "1) Начать игру",
         'menu_set_seed': "2) Установить seed мира (текущий: {shown_seed})",

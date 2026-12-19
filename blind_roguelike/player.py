@@ -21,6 +21,7 @@ class Player:
     points: int = 0
     inventory: list = field(default_factory=list)
     effects: dict = field(default_factory=dict)
+    gear: dict = field(default_factory=dict)
 
     def hurt(self, amount):
         self.hp = max(0, self.hp - amount)
@@ -28,7 +29,6 @@ class Player:
     def recover(self, amount):
         self.stamina = min(cfg.STAMINA, self.stamina + amount)
 
-    gear: dict = field(default_factory=dict)
 
     def find(self, key):
         return next((i for i in self.inventory if i.key == key), None)

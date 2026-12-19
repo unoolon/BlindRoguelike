@@ -172,10 +172,11 @@ class Game:
             bearing = direction(p.pos, e.pos) if clear else "unclear"
             band = "close" if d == 1 else "near" if d <= cfg.NEAR else "far"
             heard.append((d, sound, bearing, band))
-        if not heard:
+        if not heard and distance(p.pos, self.pit) > radius:
             self.log("listen_silent")
             return
-        self.log("sources", len(heard))
+        if heard:
+            self.log("sources", len(heard))
         for _, *parts in sorted(heard):
             self.log("heard", *parts)
 
