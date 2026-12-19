@@ -61,3 +61,8 @@ class Turns(unittest.TestCase):
         self.assertTrue(self.p.allocate("3"))
         self.assertFalse(self.p.allocate("2"))
         self.assertEqual(self.p.perception, 6)
+
+    def test_listen(self):
+        self.g.enemies = [Enemy((3, 2), "slime", skip=True)]
+        self.g.act("k")
+        self.assertIn(("heard", ("sound_slime", "dir_n", "close")), self.g.events)

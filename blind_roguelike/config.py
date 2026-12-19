@@ -42,3 +42,6 @@ GEAR = {
 }
 POTIONS = {"potion_small": 25, "potion_large": 60, "energy": 40, "antidote": 0}
 LEVEL_HEALTH = 10
+STEP_NOISE, ATTACK_NOISE = 3, 8
+HEARING_GAIN, HEARING_CAP = .08, .98
+NEAR = 3

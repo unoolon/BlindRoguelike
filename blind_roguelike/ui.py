@@ -167,6 +167,8 @@ def render(game):
             inventory(game.player)
         elif key in ("identified", "used", "removed", "equipped"):
             print(t(key).format(label(*args)))
+        elif key == "heard":
+            print(", ".join(map(t, args)))
         elif key in ("expired", "tick", "afflicted"):
             print(t(key).format(t(args[0]), *args[1:]))
         elif key == "pickup":

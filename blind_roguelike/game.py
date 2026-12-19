@@ -18,6 +18,7 @@ class Game:
 
     def descend(self):
         self.floor += 1
+        self.senses = stream(self.seed, self.floor, "senses")
         self.moves = stream(self.seed, self.floor, "moves")
         self.rng = stream(self.seed, self.floor, "combat")
         self.trees = set()
@@ -86,6 +87,7 @@ class Game:
         if p.stamina < cost:
             self.log("tired")
             return False
+        self.noise = cfg.ATTACK_NOISE
         p.stamina -= cost
         if not enemy:
             self.log("air")
@@ -111,10 +113,11 @@ class Game:
                 return self.attack(enemy, False)
             if self.free(pos):
                 p.pos = pos
-                self.log("moved_no_coords")
+                self.noise = cfg.STEP_NOISE
+                self.log(self.senses.choice(("step1", "step2", "step3")))
                 self.collect()
             else:
-                self.log("bump_wall")
+                self.log("touch_tree" if pos in self.trees else self.senses.choice(("bump_wall", "rough")))
         elif key in ("f", "h") and arg in DELTAS:
             return self.attack(self.enemy_at(adjacent(p.pos, arg)), key == "h")
         elif key in ("u", "e", "x"):
@@ -124,14 +127,7 @@ class Game:
         elif key == "i":
             self.log("inventory")
         elif key == "k":
-            heard = False
-            for e in self.enemies:
-                if distance(p.pos, e.pos) <= cfg.LISTEN_RADIUS:
-                    self.log("sound_" + e.kind)
-                    self.log(direction(p.pos, e.pos))
-                    heard = True
-            if not heard:
-                self.log("listen_silent")
+            return True  # Sample sounds after movement.
         elif key == "r":
             p.recover(cfg.REST)
             self.log("rest")
@@ -157,11 +153,34 @@ class Game:
         elif damage and self.rng.random() < cfg.PROC:
             self.pending.append((enemy.effect, enemy.kind))
 
+    def listen(self):
+        p = self.player
+        radius = cfg.LISTEN_RADIUS + p.perception - cfg.ATTRIBUTE
+        heard = []
+        for e in self.enemies:
+            d = distance(p.pos, e.pos)
+            if d > radius:
+                continue
+            accuracy = min(cfg.HEARING_CAP, 1 - d / (radius + 1) + p.perception * cfg.HEARING_GAIN)
+            clear = d == 1 or self.senses.random() < accuracy
+            sound = "sound_" + e.kind if clear else "muffled"
+            bearing = direction(p.pos, e.pos) if clear else "unclear"
+            band = "close" if d == 1 else "near" if d <= cfg.NEAR else "far"
+            heard.append((d, sound, bearing, band))
+        if not heard:
+            self.log("listen_silent")
+            return
+        self.log("sources", len(heard))
+        for _, *parts in sorted(heard):
+            self.log("heard", *parts)
+
     def act(self, key, arg=None):
+        self.noise = 0
         self.events = []
         if not self.player.hp or not self.action(key, arg):
             return False
         self.turn += 1
+        nearby = self.adjacent_count()
         self.pending = []
         for enemy in self.enemies:
             if not self.player.hp:
@@ -174,7 +193,14 @@ class Game:
                 if effect not in self.player.effects:
                     self.log("afflicted", effect)
                 effects.apply(self.player, effect, source)
+            if key == "k":
+                self.listen()
+            elif self.adjacent_count() > nearby:
+                self.log(self.senses.choice(("warning", "warning2")))
         return True
+
+    def adjacent_count(self):
+        return sum(distance(self.player.pos, e.pos) == 1 for e in self.enemies)
 
 
 def direction(origin, target):

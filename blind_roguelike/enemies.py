@@ -30,6 +30,7 @@ class Enemy:
         options = [adjacent(self.pos, k) for k in DELTAS]
         options = [p for p in options if game.free(p)] + [self.pos]
         game.moves.shuffle(options)
-        if self.kind in ('goblin', 'skeleton'):
+        alerted = self.kind == 'slime' and distance(self.pos, game.player.pos) <= game.noise
+        if alerted or self.kind in ('goblin', 'skeleton'):
             return min(options, key=lambda p: distance(p, game.player.pos))
         return options[0]
