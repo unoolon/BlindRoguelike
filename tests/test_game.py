@@ -47,3 +47,17 @@ class Turns(unittest.TestCase):
         self.g.act("u", 1)
         self.assertEqual(self.p.hp, 45)
         self.assertFalse(self.g.act("u", 1))
+
+    def test_kill(self):
+        e = Enemy((3, 2), "goblin")
+        e.hp = 1
+        self.g.enemies.append(e)
+        self.g.rng.seed(1)
+        self.g.act("w")
+        self.assertFalse(self.g.enemies)
+        self.g.act("f", "w")
+        self.assertEqual((self.p.level, self.p.xp, self.p.kills), (2, 5, 1))
+        self.assertEqual((self.p.hp, self.p.max_hp), (110, 110))
+        self.assertTrue(self.p.allocate("3"))
+        self.assertFalse(self.p.allocate("2"))
+        self.assertEqual(self.p.perception, 6)

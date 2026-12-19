@@ -194,6 +194,9 @@ def run(seed, width, height):
             continue
         if key == "c":
             print(t("stats").format(p))
+            print(label(p.weapon))
+            while p.points and p.allocate(input(t("points").format(p.points))):
+                print(t("stats").format(p))
             continue
         arg = None
         if key in ("f", "h"):

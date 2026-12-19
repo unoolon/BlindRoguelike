@@ -41,3 +41,4 @@ GEAR = {
     "boots_speed": ("boots", 2, "soft", 3, 0),
 }
 POTIONS = {"potion_small": 25, "potion_large": 60, "energy": 40, "antidote": 0}
+LEVEL_HEALTH = 10

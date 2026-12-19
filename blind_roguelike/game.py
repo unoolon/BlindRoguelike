@@ -42,6 +42,9 @@ class Game:
         while p.xp >= p.level * cfg.XP_STEP:
             p.xp -= p.level * cfg.XP_STEP
             p.level += 1
+            p.max_hp += cfg.LEVEL_HEALTH
+            p.hp = min(p.max_hp, p.hp + cfg.LEVEL_HEALTH)
+            p.points += 1
             self.log("level", p.level)
 
     def collect(self):
@@ -95,6 +98,8 @@ class Game:
             self.enemies.remove(enemy)
             p.kills += 1
             self.log("fall")
+            self.log("gain", enemy.xp)
+            self.grant_xp(enemy.xp)
         return True
 
     def action(self, key, arg):

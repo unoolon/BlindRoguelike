@@ -18,6 +18,7 @@ class Player:
     level: int = 1
     xp: int = 0
     kills: int = 0
+    points: int = 0
     inventory: list = field(default_factory=list)
     effects: dict = field(default_factory=dict)
 
@@ -47,3 +48,12 @@ class Player:
     @property
     def defense(self):
         return self.base_defense + (self.gear["armor"].value if "armor" in self.gear else 0)
+
+    def allocate(self, choice):
+        attributes = {"1": "base_strength", "2": "base_agility", "3": "perception"}
+        if self.points and choice in attributes:
+            attr = attributes[choice]
+            setattr(self, attr, getattr(self, attr) + 1)
+            self.points -= 1
+            return True
+        return False
