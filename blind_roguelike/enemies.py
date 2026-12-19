@@ -1,3 +1,4 @@
+from . import config as cfg
 from .config import MONSTERS
 from dataclasses import dataclass
 
@@ -18,9 +19,13 @@ class Enemy:
     pos: tuple
     kind: str
     skip: bool = False
+    floor: int = 1
  
     def __post_init__(self):
         self.hp, self.power, self.defense, self.xp, self.dodge, self.effect = MONSTERS[self.kind]
+        depth = min(self.floor - 1, cfg.DEPTH_CAP)
+        self.hp = round(self.hp * (1 + depth * cfg.HP_GROWTH))
+        self.power = round(self.power * (1 + depth * cfg.POWER_GROWTH))
 
     def step(self, game):
         if self.kind in ('slime', 'skeleton'):

@@ -66,3 +66,13 @@ class Turns(unittest.TestCase):
         self.g.enemies = [Enemy((3, 2), "slime", skip=True)]
         self.g.act("k")
         self.assertIn(("heard", ("sound_slime", "dir_n", "close")), self.g.events)
+
+    def test_world(self):
+        from blind_roguelike.world import reachable
+        for w, h in ((10, 8), (120, 60)):
+            for seed in range(10):
+                g = Game(seed, w, h)
+                cells = reachable(g.player.pos, g.walls, w, h, g.pit)
+                placed = [g.pit, g.player.pos, *g.items, *g.chests, *(e.pos for e in g.enemies)]
+                self.assertEqual(len(placed), len(set(placed)))
+                self.assertTrue(set(placed) <= cells.keys())

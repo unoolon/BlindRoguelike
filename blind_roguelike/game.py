@@ -4,7 +4,7 @@ from . import config as cfg
 from .combat import strike
 from .enemies import Enemy, DELTAS, adjacent, distance
 from .player import Player
-from .world import generate, stream
+from .world import generate, stream, reachable
 
 
 class Game:
@@ -24,7 +24,7 @@ class Game:
         self.trees = set()
         (self.walls, self.player.pos, monsters, self.items,
          self.pit, self.chests) = generate(self.seed, self.floor, self.width, self.height)
-        self.enemies = [Enemy(*m) for m in monsters]
+        self.enemies = [Enemy(*m, floor=self.floor) for m in monsters]
 
     def log(self, key, *args):
         self.events.append((key, args))
@@ -73,6 +73,9 @@ class Game:
         for k in DELTAS:
             pos = adjacent(p.pos, k)
             if self.free(pos) and pos != self.pit and pos not in self.items and pos not in self.chests:
+                paths = reachable(p.pos, self.walls | self.trees | {pos}, self.width, self.height, self.pit)
+                if not ({self.pit, *self.items, *self.chests} <= paths.keys()):
+                    continue
                 self.trees.add(pos)
                 p.inventory.remove(p.find("tree_seed"))
                 self.log("plant_success")

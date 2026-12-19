@@ -1,33 +1,33 @@
-import random, hashlib
-from .config import WIDTH, HEIGHT, WALL_DENSITY
-# Генерация стен
-def gen_walls(rng, WIDTH=WIDTH, HEIGHT=HEIGHT):
-    walls = set()
-    for y in range(HEIGHT):
-        for x in range(WIDTH):
-            if rng.random() < WALL_DENSITY:
-                walls.add((x, y))
-    # Делаем границу непроходимой
-    for x in range(WIDTH):
-        walls.add((x, 0))
-        walls.add((x, HEIGHT - 1))
-    for y in range(HEIGHT):
-        walls.add((0, y))
-        walls.add((WIDTH - 1, y))
-    # Гарантируем проходимую рамку входа/старта
-    for x in range(3):
-        walls.discard((x, 0))
-        walls.discard((x, 1))
-    return walls
+import hashlib
+import random
+from collections import deque
 
-# Поиск свободной клетки
-def random_free_cell(walls, forbidden, rng, WIDTH, HEIGHT):
-    if rng is None:
-        rng = random
-    while True:
-        p = (rng.randrange(WIDTH), rng.randrange(HEIGHT))
-        if p not in walls and p not in forbidden:
-            return p
+from . import config as cfg
+from .enemies import adjacent, DELTAS, distance
+
+
+def gen_walls(rng, width=cfg.WIDTH, height=cfg.HEIGHT):
+    return {(x, y) for y in range(height) for x in range(width)
+            if x in (0, width - 1) or y in (0, height - 1)
+            or rng.random() < cfg.WALL_DENSITY}
+
+
+def reachable(start, walls, width, height, pit=None):
+    """BFS in stable order. Entering the pit ends exploration."""
+    queue = deque([start])
+    depths = {start: 0}
+    while queue:
+        pos = queue.popleft()
+        if pos == pit:
+            continue
+        for key in DELTAS:
+            nxt = adjacent(pos, key)
+            if (0 <= nxt[0] < width and 0 <= nxt[1] < height
+                    and nxt not in walls and nxt not in depths):
+                depths[nxt] = depths[pos] + 1
+                queue.append(nxt)
+    return depths
+
 
 def derive_seed(base_seed_str, tag):
     """Создаёт детерминированное целочисленное зерно из строки seed и тега."""
@@ -41,28 +41,34 @@ def stream(seed, floor, tag):
 
 
 def generate(seed, floor, width, height):
-    from .config import ENEMIES
+    if not (10 <= width <= 120 and 8 <= height <= 60):
+        raise ValueError((width, height))
+    depth = min(floor - 1, cfg.DEPTH_CAP)
     walls = gen_walls(stream(seed, floor, 'walls'), width, height)
-    taken = set()
-
-    def place(rng):
-        pos = random_free_cell(walls, taken, rng, width, height)
-        taken.add(pos)
-        return pos
-
-    start = place(stream(seed, floor, 'world'))
+    rng = stream(seed, floor, 'world')
+    x, y = start = (rng.randrange(3, width - 3), rng.randrange(3, height - 3))
+    # Even a solid floor now has 25 connected cells for at most 13 placements.
+    walls.difference_update((i, j) for i in range(x - 2, x + 3) for j in range(y - 2, y + 3))
+    depths = reachable(start, walls, width, height)
+    farthest = max(depths.values())
+    pit = stream(seed, floor, 'pits').choice([p for p, d in depths.items() if d == farthest])
+    cells = [p for p in depths if p not in (start, pit)]
     rng = stream(seed, floor, 'enemies')
-    monsters = [(place(rng), rng.choice(['goblin', 'slime', 'bat', 'skeleton']))
-                for _ in range(ENEMIES)]
+    spawns = rng.sample([p for p in cells if distance(p, start) > cfg.SAFE_DISTANCE], cfg.ENEMIES)
+    weights = [1 + cfg.STRONG_WEIGHT * depth if k == 'skeleton' else 1 for k in cfg.MONSTERS]
+    monsters = list(zip(spawns, rng.choices(list(cfg.MONSTERS), weights, k=cfg.ENEMIES)))
+    cells = [p for p in cells if p not in spawns]
     rng = stream(seed, floor, 'items')
-    items = {place(rng): ['compass']}
-    for choices in [('cloth', 'leather', 'mail', 'iron'), ('club', 'dagger', 'sword', 'axe')]:
-        items[place(rng)] = [rng.choice(choices)]
-    pit = place(stream(seed, floor, 'pits'))
+    rng.shuffle(cells)
+    items = {cells.pop(): ['compass']}
+    for slot in ('armor', 'weapon'):
+        keys = [k for k, v in cfg.GEAR.items() if v[0] == slot and v[3]]
+        weights = [cfg.RARITY_WEIGHTS[cfg.GEAR[k][3] - 1] +
+                   (cfg.RARE_GROWTH * depth if cfg.GEAR[k][3] >= 3 else 0) for k in keys]
+        items[cells.pop()] = rng.choices(keys, weights)
     rng = stream(seed, floor, 'chests')
-    loot = ['energy', 'antidote', 'potion_small', 'potion_large', 'gold_coins', 'ring_strength', 'boots_speed', 'tree_seed']
+    loot = [*cfg.POTIONS, 'gold_coins', 'ring_strength', 'boots_speed', 'tree_seed']
     chests = {}
-    for _ in range(rng.randrange(1, 4)):
-        pos = place(rng)
-        chests[pos] = [rng.choice(loot) for _ in range(rng.randint(1, 2))]
+    for _ in range(rng.randint(1, cfg.MAX_CHESTS)):
+        chests[cells.pop()] = rng.choices(loot, k=rng.randint(1, cfg.MAX_LOOT))
     return walls, start, monsters, items, pit, chests

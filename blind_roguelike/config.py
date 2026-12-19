@@ -2,7 +2,6 @@
 WIDTH, HEIGHT = 20, 12
 WALL_DENSITY = 0.12
 ENEMIES = 5
-SEED = None  # Можно поставить число для детерминированности, например 42
 LISTEN_RADIUS = 5  # радиус "прислушивания" (манхэттенов)
 
 HEALTH = STAMINA = 100
@@ -45,3 +44,10 @@ LEVEL_HEALTH = 10
 STEP_NOISE, ATTACK_NOISE = 3, 8
 HEARING_GAIN, HEARING_CAP = .08, .98
 NEAR = 3
+
+DEPTH_CAP, HP_GROWTH, POWER_GROWTH = 12, .06, .04
+STRONG_WEIGHT = .14
+RARITY_WEIGHTS = (10, 6, 3, 1)
+RARE_GROWTH = .38
+SAFE_DISTANCE = 2
+MAX_CHESTS, MAX_LOOT = 3, 2
