@@ -55,10 +55,12 @@ def generate(seed, floor, width, height):
     monsters = [(place(rng), rng.choice(['goblin', 'slime', 'bat', 'skeleton']))
                 for _ in range(ENEMIES)]
     rng = stream(seed, floor, 'items')
-    items = {place(rng): [key] for key in ('compass', 'armor', 'weapon')}
+    items = {place(rng): ['compass']}
+    for choices in [('cloth', 'leather', 'mail', 'iron'), ('club', 'dagger', 'sword', 'axe')]:
+        items[place(rng)] = [rng.choice(choices)]
     pit = place(stream(seed, floor, 'pits'))
     rng = stream(seed, floor, 'chests')
-    loot = ['potion_small', 'potion_large', 'gold_coins', 'ring_strength', 'boots_speed', 'tree_seed']
+    loot = ['energy', 'antidote', 'potion_small', 'potion_large', 'gold_coins', 'ring_strength', 'boots_speed', 'tree_seed']
     chests = {}
     for _ in range(rng.randrange(1, 4)):
         pos = place(rng)

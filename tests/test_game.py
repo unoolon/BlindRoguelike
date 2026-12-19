@@ -34,3 +34,16 @@ class Turns(unittest.TestCase):
             self.g.act("i")
         self.assertEqual(self.p.hp, 94)
         self.assertFalse(self.p.effects)
+
+    def test_items(self):
+        from blind_roguelike.items import Item
+        self.p.inventory = [Item("ring_strength"), Item("potion_small", True)]
+        self.assertFalse(self.g.act("e", 0))
+        self.g.act("x", 0)
+        for strength in (8, 5, 8):
+            self.g.act("e", 0)
+            self.assertEqual(self.p.strength, strength)
+        self.p.hp = 20
+        self.g.act("u", 1)
+        self.assertEqual(self.p.hp, 45)
+        self.assertFalse(self.g.act("u", 1))

@@ -123,14 +123,38 @@ def keypress():
     return get_key().translate(str.maketrans("цыфвлшзйариксгуч", "wasdkipqfhbrcuex"))
 
 
-def label(key):
-    return {**t("item_names"), **t("loot_names")}[key]
+def label(item):
+    if not item.known:
+        return t(item.description)
+    names = {**t("item_names"), **t("loot_names")}
+    name = names.get(item.key) or t(item.key)
+    if item.slot == "weapon":
+        info = t("weapon_info").format(item.value, item.accuracy, item.cost)
+    elif item.slot:
+        info = t(item.slot + "_info").format(item.value)
+    elif item.key == "energy":
+        info = t("energy_info").format(item.value)
+    elif item.key == "antidote":
+        info = t("cure")
+    elif item.value:
+        info = f"+{item.value} HP"
+    else:
+        return name
+    return f"{name} ({info})"
+
+
+def inventory(p):
+    print(t("inventory_title"))
+    if not p.inventory:
+        print(t("inventory_empty"))
+    for n, item in enumerate(p.inventory, 1):
+        print(n, "*" if item in p.gear.values() else "-", label(item))
 
 
 def header(game):
     p = game.player
     line = t("status").format(game.floor, game.turn, p.level, p.xp, p.hp, p.max_hp, p.stamina)
-    if "compass" in p.inventory:
+    if p.find("compass"):
         line += " / " + t("coords").format(*p.pos)
     for key, effect in p.effects.items():
         line += f" / {t(key)} {effect.remaining}"
@@ -140,7 +164,9 @@ def header(game):
 def render(game):
     for key, args in game.events:
         if key == "inventory":
-            print(t("inventory_title"), ", ".join(map(label, game.player.inventory)) or t("inventory_empty"))
+            inventory(game.player)
+        elif key in ("identified", "used", "removed", "equipped"):
+            print(t(key).format(label(*args)))
         elif key in ("expired", "tick", "afflicted"):
             print(t(key).format(t(args[0]), *args[1:]))
         elif key == "pickup":
@@ -157,14 +183,14 @@ def run(seed, width, height):
     p = game.player
     print(name, story, sep="\n")
     print(t("seed_label"), seed, t("size_label"), width, "×", height)
-    print(t("intro2"), t("intro4"), t("help"), sep="\n")
+    print(t("intro2"), t("intro4"), t("help"), t("item_help"), sep="\n")
     while p.hp:
         print(header(game))
         key = keypress()
         if key == "q":
             return "q"
         if key == "?":
-            print(t("help"))
+            print(t("help"), t("item_help"), sep="\n")
             continue
         if key == "c":
             print(t("stats").format(p))
@@ -173,10 +199,18 @@ def run(seed, width, height):
         if key in ("f", "h"):
             print(t("direction"))
             arg = keypress()
+        elif key in ("x", "e", "u"):
+            inventory(p)
+            if not p.inventory:
+                continue
+            try:
+                arg = int(input(t("choose"))) - 1
+            except ValueError:
+                continue
         game.act(key, arg)
         render(game)
     print(header(game))
-    print(t("end").format(name, t(game.cause), p.kills, p.inventory.count("gold_coins"),
+    print(t("end").format(name, t(game.cause), p.kills, sum(i.key == "gold_coins" for i in p.inventory),
                           format_game_time(start), seed))
     return input(t("again")).strip().lower()
 

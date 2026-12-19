@@ -1,3 +1,4 @@
+from .items import Item, manage
 from . import effects
 from . import config as cfg
 from .combat import strike
@@ -49,11 +50,12 @@ class Game:
         if chest:
             self.log("found_chest")
         for key in (self.chests if chest else self.items).pop(p.pos, []):
-            if key == "compass" and key in p.inventory:
+            if key == "compass" and p.find(key):
                 continue
-            p.inventory.append(key)
-            self.log("pickup", key)
-            self.grant_xp(cfg.XP_LOOT["chest" if chest else key])
+            item = Item(key)
+            p.inventory.append(item)
+            self.log("pickup", item)
+            self.grant_xp(cfg.XP_LOOT["chest" if chest else item.slot or key])
         if p.pos == self.pit:
             self.log("pit_found")
             self.grant_xp(p.level * cfg.XP_STEP - p.xp)
@@ -61,14 +63,14 @@ class Game:
 
     def plant(self):
         p = self.player
-        if "tree_seed" not in p.inventory:
+        if not p.find("tree_seed"):
             self.log("plant_fail_no_seed")
             return False
         for k in DELTAS:
             pos = adjacent(p.pos, k)
             if self.free(pos) and pos != self.pit and pos not in self.items and pos not in self.chests:
                 self.trees.add(pos)
-                p.inventory.remove("tree_seed")
+                p.inventory.remove(p.find("tree_seed"))
                 self.log("plant_success")
                 self.grant_xp(cfg.XP_LOOT["tree"])
                 return True
@@ -77,7 +79,7 @@ class Game:
 
     def attack(self, enemy, heavy):
         p = self.player
-        cost = cfg.HEAVY_COST if heavy else cfg.COST
+        cost = cfg.HEAVY_COST if heavy else p.weapon.cost
         if p.stamina < cost:
             self.log("tired")
             return False
@@ -85,8 +87,8 @@ class Game:
         if not enemy:
             self.log("air")
             return True
-        result, damage = strike(self.rng, cfg.FISTS + p.strength, p.agility,
-                                enemy.defense, enemy.dodge, heavy)
+        result, damage = strike(self.rng, p.weapon.value + p.strength, p.agility,
+                                enemy.defense, enemy.dodge, heavy, bonus=p.weapon.accuracy)
         self.log(result)
         enemy.hp = max(0, enemy.hp - damage)
         if not enemy.hp:
@@ -110,6 +112,8 @@ class Game:
                 self.log("bump_wall")
         elif key in ("f", "h") and arg in DELTAS:
             return self.attack(self.enemy_at(adjacent(p.pos, arg)), key == "h")
+        elif key in ("u", "e", "x"):
+            return manage(self, key, arg)
         elif key == "p":
             return self.plant()
         elif key == "i":

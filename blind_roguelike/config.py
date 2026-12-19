@@ -25,3 +25,19 @@ MONSTERS = {
 }
 EFFECTS = {"bleed": (3, 2), "poison": (5, 3), "slow": (3, 0)}
 PROC, SLOW = .15, .5
+
+# Slot, magnitude, tactile description, rarity, accuracy modifier
+GEAR = {
+    "fists": ("weapon", FISTS, "bare", 0, 0),
+    "club": ("weapon", 4, "wood", 1, 0),
+    "dagger": ("weapon", 6, "metal", 2, .06),
+    "sword": ("weapon", 9, "metal", 3, .03),
+    "axe": ("weapon", 13, "heavy", 4, -.08),
+    "cloth": ("armor", 1, "soft", 1, 0),
+    "leather": ("armor", 3, "soft", 2, 0),
+    "mail": ("armor", 5, "heavy", 3, 0),
+    "iron": ("armor", 8, "heavy", 4, 0),
+    "ring_strength": ("ring", 3, "round", 3, 0),
+    "boots_speed": ("boots", 2, "soft", 3, 0),
+}
+POTIONS = {"potion_small": 25, "potion_large": 60, "energy": 40, "antidote": 0}
