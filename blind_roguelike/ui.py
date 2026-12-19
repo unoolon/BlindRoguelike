@@ -1,4 +1,6 @@
+import os
 import random
+from . import config as cfg
 import sys
 import time
 from .config import WIDTH, HEIGHT
@@ -72,52 +74,43 @@ def menu_get_seed():
         else:
             print(t('unknown_menu'))
 
-# Попытка использовать модули для чтения клавиш без Enter на Windows
-USE_MSVCRT = False
-USE_READLINE = False
-try:
-    import msvcrt
-    USE_MSVCRT = True
-except Exception:
-    try:
-        import termios, tty, select  # noqa
-        USE_READLINE = True
-    except Exception:
-        pass
-
 def get_key():
     if not sys.stdin.isatty():
         return input().strip().lower()
-    if USE_MSVCRT:
-        while True:
-            ch = msvcrt.getch()
-            if ch in (b'\xe0', b'\x00'):  # спец-клавиши (стрелки)
-                ch2 = msvcrt.getch()
-                arrows = {b'H': 'w', b'P': 's', b'K': 'a', b'M': 'd'}
-                return arrows.get(ch2, '')
-            try:
-                c = ch.decode('utf-8').lower()
-            except Exception:
-                c = ''
-            return c
-    elif USE_READLINE:
-        import termios, tty, select  # noqa
-        fd = sys.stdin.fileno()
-        old = termios.tcgetattr(fd)
-        try:
-            tty.setraw(fd)
-            r, _, _ = select.select([sys.stdin], [], [], None)
-            if r:
-                c = sys.stdin.read(1).lower()
-                return c
-            return ''
-        finally:
-            termios.tcsetattr(fd, termios.TCSADRAIN, old)
-    else:
-        try:
-            return input().strip().lower()[:1]
-        except EOFError:
-            return 'q'
+    if os.name == "nt":
+        import msvcrt
+        key = msvcrt.getwch()
+        if key in ("\xe0", "\x00"):
+            return {"H": "w", "P": "s", "K": "a", "M": "d"}.get(msvcrt.getwch(), "")
+        return key.lower()
+
+    import select
+    import termios
+    import tty
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd, termios.TCSANOW)
+        key = os.read(fd, 1)
+        if key == b"\x1b":
+            seq = b""
+            while len(seq) < 8 and select.select([fd], [], [], .06)[0]:
+                seq += os.read(fd, 1)
+                if len(seq) >= 2 and seq[-1:] >= b"@":
+                    break
+            if seq[:1] in (b"[", b"O"):
+                return {b"A": "w", b"B": "s", b"C": "d", b"D": "a"}.get(seq[1:], "")
+            return ""
+        if key in (b"", b"\x04"):
+            raise EOFError
+        while key[0] >= 128 and len(key) < 4 and select.select([fd], [], [], .04)[0]:
+            key += os.read(fd, 1)
+            if key.decode("utf-8", "ignore"):
+                break
+        return key.decode("utf-8", "ignore").lower()
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
 
 def keypress():
     return get_key().translate(str.maketrans("цыфвлшзйариксгуч", "wasdkipqfhbrcuex"))
@@ -172,9 +165,14 @@ def render(game):
         elif key in ("expired", "tick", "afflicted"):
             print(t(key).format(t(args[0]), *args[1:]))
         elif key == "pickup":
-            print(t("inv_added").format(item=label(*args)))
+            print(t("found_compass") if args[0].key == "compass"
+                  else t("inv_added").format(item=label(*args)))
         else:
             print(t(key).format(*args))
+
+
+def help_text():
+    print(t("help"), t("item_help"), t("costs").format(cfg.COST, cfg.HEAVY_COST, cfg.REST), sep="\n")
 
 
 def run(seed, width, height):
@@ -185,14 +183,15 @@ def run(seed, width, height):
     p = game.player
     print(name, story, sep="\n")
     print(t("seed_label"), seed, t("size_label"), width, "×", height)
-    print(t("intro2"), t("intro4"), t("help"), t("item_help"), sep="\n")
+    print("BLIND ROGUELIKE", t("intro2"), t("intro4"), sep="\n")
+    help_text()
     while p.hp:
         print(header(game))
         key = keypress()
         if key == "q":
             return "q"
         if key == "?":
-            print(t("help"), t("item_help"), sep="\n")
+            help_text()
             continue
         if key == "c":
             print(t("stats").format(p))

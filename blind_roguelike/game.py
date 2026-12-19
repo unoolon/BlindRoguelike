@@ -160,6 +160,8 @@ class Game:
         p = self.player
         radius = cfg.LISTEN_RADIUS + p.perception - cfg.ATTRIBUTE
         heard = []
+        if distance(p.pos, self.pit) <= radius:
+            self.log("heard", "draft", direction(p.pos, self.pit))
         for e in self.enemies:
             d = distance(p.pos, e.pos)
             if d > radius:

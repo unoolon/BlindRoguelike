@@ -20,7 +20,7 @@ class Enemy:
     kind: str
     skip: bool = False
     floor: int = 1
- 
+
     def __post_init__(self):
         self.hp, self.power, self.defense, self.xp, self.dodge, self.effect = MONSTERS[self.kind]
         depth = min(self.floor - 1, cfg.DEPTH_CAP)
