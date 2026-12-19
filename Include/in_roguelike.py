@@ -1,203 +1,19 @@
 import random
-import hashlib
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blind_roguelike import world
+from blind_roguelike.world import derive_seed, gen_walls, random_free_cell
+from blind_roguelike.localization import TEXT
+from blind_roguelike.config import WIDTH, HEIGHT, ENEMIES, SEED, LISTEN_RADIUS
 import sys
 import time
-
-# Настройки мира
-WIDTH, HEIGHT = 20, 12
-WALL_DENSITY = 0.12
-ENEMIES = 5
-SEED = None  # Можно поставить число для детерминированности, например 42
-LISTEN_RADIUS = 5  # радиус "прислушивания" (манхэттенов)
 
 if SEED is not None:
     random.seed(SEED)
 
 # Локализация (RU/EN)
 LANG = 'ru'
-
-TEXT = {
-    'ru': {
-        'lang_prompt': "Выберите язык / Select language:\n1) Английский\n2) Русский\nВаш выбор [1-2]: ",
-        'menu_title': "=== Меню ===",
-        'menu_start': "1) Начать игру",
-        'menu_set_seed': "2) Установить seed мира (текущий: {shown_seed})",
-        'menu_set_size': "3) Установить размер мира (текущий: {w} x {h})",
-        'menu_exit': "4) Выход",
-        'menu_prompt': "Выберите пункт [1-4]: ",
-        'seed_random': "случайный",
-        'seed_enter': "Введите seed (пусто — случайный): ",
-        'seed_reset': "Seed сброшен: будет случайный мир.\n",
-        'seed_set': "Seed установлен: {seed}\n",
-        'size_w': "Ширина (минимум 10, максимум 120): ",
-        'size_h': "Высота  (минимум 8,  максимум 60): ",
-        'size_unchanged': "Размер не изменён.\n",
-        'size_set': "Размер мира установлен: {w} x {h}\n",
-        'size_invalid': "Некорректное число. Размер не изменён.\n",
-        'exit': "Выход.",
-        'unknown_menu': "Неизвестный пункт.\n",
-        'enter_name': "Введите имя персонажа (пусто — Безымянный): ",
-        'default_name': "Безымянный",
-        'enter_backstory': "Короткая предыстория героя (можно оставить пустым): ",
-        'hero_label': "Герой",
-        'backstory_label': "Предыстория",
-        'backstory_dash': "—",
-        'intro1': "Невидимый рогалик. Двигайтесь WASD (или стрелками). Q — выход.",
-        'intro2': "Ничего не отображается, кроме лога. Координаты включатся после находки компаса.",
-        'intro3': "На карте можно найти: компас, броню и оружие.",
-        'intro4': "Иногда встречаются ямы: наступите, чтобы попасть на другую локацию.",
-        'pit_found': "  | Событие: Вы провалились в яму и попали на другую локацию!",
-        'level_label': "Локация",
-        'char_level': "Уровень героя",
-        'xp_label': "опыта",
-        'level_up': "  | Событие: {name} повышает уровень до {level}!",
-        'intro5': "Герой получает опыт и повышает уровни по ходу игры.",
-        'intro6': "На карте могут быть сундуки с лутом.",
-        'found_chest': "  | Событие: Вы нашли сундук.",
-        'opened_chest': "  | Событие: Вы открыли сундук и нашли: {items}.",
-        'floor_transition': "  | Событие: Вы перешли на новый этаж подземелья: {floor}",
-        'loot_names': {
-            'potion_small': 'малое зелье лечения',
-            'potion_large': 'большое зелье лечения',
-            'gold_coins': 'золотые монеты',
-            'ring_strength': 'кольцо силы',
-            'boots_speed': 'сапоги скорости',
-            'tree_seed': 'семечко дерева',
-        },
-        'plant_help': "'P' — посадить семечко рядом (тратит ход).",
-        'plant_success': "  | Событие: Вы посадили семечко, выросло дерево.",
-        'plant_fail_no_seed': "  | Действие: Нет семечка в инвентаре.",
-        'plant_fail_no_space': "  | Действие: Рядом нет свободной клетки для дерева.",
-        'extra_action': "Доп.действие: 'K' — прислушаться; 'I' — инвентарь (оба тратят ход).\n",
-        'inventory_title': "Инвентарь:",
-        'inventory_empty': "(пусто)",
-        'inventory_key': "'I' — открыть инвентарь",
-        'item_names': {'compass': 'компас', 'armor': 'броня', 'weapon': 'оружие'},
-        'inv_added': "  | В инвентарь добавлено: {item}",
-        'inv_shown': "Вы открыли инвентарь: ",
-        'seed_label': "Seed мира",
-        'size_label': "Размер мира",
-        'turn_header': "[Ход {turn}]",
-        'seed_in_header': " | seed: {seed}",
-        'collide_death': "  | Событие: Вас настиг враг. Игра окончена.",
-        'press_key_quit': "Вы вышли из игры.",
-        'listen_result_prefix': "Вы прислушались: ",
-        'listen_silent': "Вы прислушались: вокруг тихо.",
-        'dir_n': "на севере",
-        'dir_s': "на юге",
-        'dir_e': "на востоке",
-        'dir_w': "на западе",
-        'dir_ne': "на северо-востоке",
-        'dir_nw': "на северо-западе",
-        'dir_se': "на юго-востоке",
-        'dir_sw': "на юго-западе",
-        'dir_near': "рядом",
-        'nearest_in': ". Ближайший в {dist} кл.",
-        'found_compass': "  | Событие: Вы нашли компас! Теперь координаты видны.",
-        'found_armor': "  | Событие: Вы нашли броню. Вы чувствуете себя защищённее.",
-        'found_weapon': "  | Событие: Вы нашли оружие. Оно внушает уверенность.",
-        'moved_with_coords': "  -> Игрок переместился в {x},{y}",
-        'moved_no_coords': "  -> Игрок переместился.",
-        'bump_wall': "  | Событие: Стена. Движение отменено.",
-        'unknown_action': "  | Действие: Пропуск/неизвестная команда.",
-        'killed_at': "[Ход {turn}] Событие: {enemy} убил героя {name} на координатах {x},{y}. Игра окончена.",
-        'killed': "[Ход {turn}] Событие: {enemy} убил героя {name}. Игра окончена.",
-        'kb_exit': "\nВыход.",
-        'time_label': "Время",
-        'time_format': "{minutes:02d}:{seconds:02d}",
-        'enemy_names': {'goblin': 'гоблин', 'slime': 'слизь', 'bat': 'летучая мышь', 'skeleton': 'скелет'},
-    },
-    'en': {
-        'lang_prompt': "Select language / Выберите язык:\n1) English\n2) Русский\nYour choice [1-2]: ",
-        'menu_title': "=== Menu ===",
-        'menu_start': "1) Start game",
-        'menu_set_seed': "2) Set world seed (current: {shown_seed})",
-        'menu_set_size': "3) Set world size (current: {w} x {h})",
-        'menu_exit': "4) Exit",
-        'menu_prompt': "Choose [1-4]: ",
-        'seed_random': "random",
-        'seed_enter': "Enter seed (empty — random): ",
-        'seed_reset': "Seed reset: world will be random.\n",
-        'seed_set': "Seed set: {seed}\n",
-        'size_w': "Width (min 10, max 120): ",
-        'size_h': "Height (min 8, max 60): ",
-        'size_unchanged': "Size unchanged.\n",
-        'size_set': "World size set: {w} x {h}\n",
-        'size_invalid': "Invalid number. Size unchanged.\n",
-        'exit': "Exit.",
-        'unknown_menu': "Unknown option.\n",
-        'enter_name': "Enter character name (empty — Nameless): ",
-        'default_name': "Nameless",
-        'enter_backstory': "Short backstory (can be empty): ",
-        'hero_label': "Hero",
-        'backstory_label': "Backstory",
-        'backstory_dash': "—",
-        'intro1': "Invisible roguelike. Move with WASD (or arrows). Q — quit.",
-        'intro2': "Nothing is displayed except the log. Coordinates appear after finding a compass.",
-        'intro3': "You can find on the map: compass, armor and weapon.",
-        'intro4': "Sometimes there are pits: step onto one to reach another area.",
-        'pit_found': "  | Event: You fell into a pit and reached another location!",
-        'level_label': "Level",
-        'char_level': "Hero level",
-        'xp_label': "XP",
-        'level_up': "  | Event: {name} levels up to {level}!",
-        'intro5': "The hero gains XP and levels up during the game.",
-        'intro6': "There may be chests with loot on the map.",
-        'found_chest': "  | Event: You found a chest.",
-        'opened_chest': "  | Event: You opened the chest and found: {items}.",
-        'floor_transition': "  | Event: You moved to a new dungeon floor: {floor}",
-        'loot_names': {
-            'potion_small': 'small healing potion',
-            'potion_large': 'large healing potion',
-            'gold_coins': 'gold coins',
-            'ring_strength': 'ring of strength',
-            'boots_speed': 'boots of speed',
-            'tree_seed': 'tree seed',
-        },
-        'plant_help': "'P' — plant a seed nearby (costs a turn).",
-        'plant_success': "  | Event: You planted a seed and a tree grew.",
-        'plant_fail_no_seed': "  | Action: No seed in inventory.",
-        'plant_fail_no_space': "  | Action: No free adjacent cell to plant a tree.",
-        'extra_action': "Extra actions: 'K' — listen; 'I' — inventory (both cost a turn).\n",
-        'inventory_title': "Inventory:",
-        'inventory_empty': "(empty)",
-        'inventory_key': "'I' — open inventory",
-        'item_names': {'compass': 'compass', 'armor': 'armor', 'weapon': 'weapon'},
-        'inv_added': "  | Added to inventory: {item}",
-        'inv_shown': "You opened your inventory: ",
-        'seed_label': "World seed",
-        'size_label': "World size",
-        'turn_header': "[Turn {turn}]",
-        'seed_in_header': " | seed: {seed}",
-        'collide_death': "  | Event: An enemy caught you. Game over.",
-        'press_key_quit': "You quit the game.",
-        'listen_result_prefix': "You listened: ",
-        'listen_silent': "You listened: it is quiet around.",
-        'dir_n': "to the north",
-        'dir_s': "to the south",
-        'dir_e': "to the east",
-        'dir_w': "to the west",
-        'dir_ne': "to the northeast",
-        'dir_nw': "to the northwest",
-        'dir_se': "to the southeast",
-        'dir_sw': "to the southwest",
-        'dir_near': "nearby",
-        'nearest_in': ". Nearest at {dist} tiles.",
-        'found_compass': "  | Event: You found a compass! Coordinates are now visible.",
-        'found_armor': "  | Event: You found armor. You feel safer.",
-        'found_weapon': "  | Event: You found a weapon. It inspires confidence.",
-        'moved_with_coords': "  -> Player moved to {x},{y}",
-        'moved_no_coords': "  -> Player moved.",
-        'bump_wall': "  | Event: Wall. Movement cancelled.",
-        'unknown_action': "  | Action: Skip/unknown command.",
-        'killed_at': "[Turn {turn}] Event: {enemy} killed the hero {name} at {x},{y}. Game over.",
-        'killed': "[Turn {turn}] Event: {enemy} killed the hero {name}. Game over.",
-        'kb_exit': "\nExit.",
-        'time_label': "Time",
-        'time_format': "{minutes:02d}:{seconds:02d}",
-        'enemy_names': {'goblin': 'goblin', 'slime': 'slime', 'bat': 'bat', 'skeleton': 'skeleton'},
-    }
-}
 
 def t(key):
     return TEXT[LANG][key]
@@ -286,6 +102,8 @@ except Exception:
         pass
 
 def get_key():
+    if not sys.stdin.isatty():
+        return input().strip().lower()
     if USE_MSVCRT:
         while True:
             ch = msvcrt.getch()
@@ -299,7 +117,7 @@ def get_key():
                 c = ''
             return c
     elif USE_READLINE:
-        import sys, termios, tty, select  # noqa
+        import termios, tty, select  # noqa
         fd = sys.stdin.fileno()
         old = termios.tcgetattr(fd)
         try:
@@ -317,41 +135,6 @@ def get_key():
         except EOFError:
             return 'q'
 
-# Генерация стен
-def gen_walls(rng):
-    walls = set()
-    for y in range(HEIGHT):
-        for x in range(WIDTH):
-            if rng.random() < WALL_DENSITY:
-                walls.add((x, y))
-    # Делаем границу непроходимой
-    for x in range(WIDTH):
-        walls.add((x, 0))
-        walls.add((x, HEIGHT - 1))
-    for y in range(HEIGHT):
-        walls.add((0, y))
-        walls.add((WIDTH - 1, y))
-    # Гарантируем проходимую рамку входа/старта
-    for x in range(3):
-        walls.discard((x, 0))
-        walls.discard((x, 1))
-    return walls
-
-# Поиск свободной клетки
-def random_free_cell(walls, forbidden=set(), rng=None):
-    if rng is None:
-        rng = random
-    while True:
-        p = (rng.randrange(WIDTH), rng.randrange(HEIGHT))
-        if p not in walls and p not in forbidden:
-            return p
-
-def derive_seed(base_seed_str, tag):
-    """Создаёт детерминированное целочисленное зерно из строки seed и тега."""
-    s = f"{base_seed_str}::{tag}".encode('utf-8')
-    h = hashlib.sha256(s).digest()
-    return int.from_bytes(h[:8], 'big', signed=False)
-
 def main():
     # Выбор языка в начале каждой игры
     choose_language()
@@ -360,7 +143,7 @@ def main():
     seed_value, chosen_w, chosen_h = menu_get_seed()
     # Устанавливаем выбранный размер до генерации
     global WIDTH, HEIGHT
-    WIDTH, HEIGHT = chosen_w, chosen_h
+    world.WIDTH, world.HEIGHT = WIDTH, HEIGHT = chosen_w, chosen_h
     # Если seed не выбран, генерируем случайный, чтобы можно было повторить мир
     if seed_value is None:
         seed_value = str(random.randrange(1<<63))
